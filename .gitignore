@@ -1,0 +1,20 @@
+# build artifacts
+build/
+*.o
+*.a
+*.so
+*.out
+a.out
+*.i
+*.s
+
+# editor / IDE
+.vscode/
+.idea/
+
+# runtime / debug artifacts
+*.log
+core
+core.*
+compile_commands.json
+.cache/
