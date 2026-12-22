@@ -7,6 +7,7 @@
 ```text
 .
 ├── README.md
+├── setup/                # 环境配置文档与交接脚本（见 setup/README.md）
 ├── week01/ ... week12/   # 每周练习、实验与演化卡
 └── projects/             # 内存分配器、HTTP 服务器、libuv 阅读
 ```
