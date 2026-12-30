@@ -102,3 +102,16 @@
 - 第 8 项：重启后 opencode 对话正常，锁屏解锁后正常。
 - 其他未完成 / 已知偏差：B-5 双向同步演练延后（用户决定）；bdpan 跳过（用户选择）；B-4 的 switchkey 跳过（用户选择）；GitHub PAT scope 是 `repo` 而非脚本要求的 `public_repo`（用户点名保留继续）；`~/.config/opencode` 本机不是 git 仓库，`snapshot.sh` 跑不了。
 - 参照机侧待办：交接包的三处 `snap hold` / `starship zoxide` 修复要带回参照机（修复包在移动硬盘 `thinkbook-bundle/carry-back-20261229/`）；五份验收文件带回参照机复核（见交接包 `work/progress.md`）。
+
+## 2026-12-30 复核与同步之后
+
+上面各节是 2026-12-29 验收当时的记录，原样保留。这一节记 12-30 在参照机上复核、两边同步之后的变化；和上面不一致的地方，以这一节为准。
+
+- **WowType**：参照机 12-30 上午也由自带更新包升到 0.7.18-1~ubuntu26.04，两边一致。目标机交接包里的 `payload/versions.env` 已换成 12-30 打包的那份（`WOWTYPE_VERSION=0.7.18-1~ubuntu26.04`，`FIREFOX_VERSION` 为空）。
+- **Firefox**：两台机器都已移除，都是 Brave 1.101.68 加 Edge 159.0.4402.72。交接包从 12-30 起 `toolchain:FIREFOX` 只记录、不比对。
+- **GitHub PAT 的 scope**：`verify-gh-issue.sh` 已改成 `repo` 和 `public_repo` 都算过，scope 是 `repo` 不再算偏差。
+- **`~/.config/opencode`**：12-30 已建成 Git 仓库（只有本地，没有远端），`snapshot.sh` 可用。交接包的引导脚本以后在新机器上会自动建。
+- **Clash Verge 开机启动**：12-30 重启后已验证会随登录自己起来。
+- **「参照机侧待办」两条都已完成**：三处修复 12-29 带回参照机并合入；五份验收文件 12-30 复核完毕。移动硬盘上的 `carry-back-20261229/` 已删除，上面提到的那个路径不存在了。
+- **目标机的交接包**：`scripts/` 下的 `bootstrap.sh`、`install-system.sh`、`verify.sh`、`verify-toolchain.sh` 和 `payload/versions.env` 已换成 12-30 的版本，`MANIFEST.sha256` 对应的 5 行已更新。
+- **交接文档和脚本**：参照机上 12-30 同步进了本仓库的 `setup/`（提交 8a4484c），以后以这里为准。
