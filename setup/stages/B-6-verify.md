@@ -30,7 +30,7 @@ grep -n '| FAIL |\|| SKIP |' work/report.md          # 只看没过的和跳过�
 
 **5.（你）把 `work/report.md` 末尾的八项人工确认逐条念给用户**，记下每一项的回答：
 
-1. 重启一次：输磁盘口令，登录，输入法、Clash、opencode 都自己起来。（留到重启之后，现在只提醒）
+1. 重启一次：输磁盘口令，登录，输入法和 Clash Verge 自己起来；opencode 在终端里启动后能正常对话（它不开机自启，参照机也一样）。（留到重启之后，现在只提醒）
 2. 中文输入：Ghostty、Firefox、Neovim 里打中文，候选框位置正确。
 3. Ghostty：opencode 里 Shift+Enter 换行；Ctrl+Shift+V 粘贴；含中文的行没有整行变黑。
 4. Neovim：打开一个 `.c` 文件，有补全、诊断，保存时格式化。
@@ -47,7 +47,7 @@ grep -n '| FAIL |\|| SKIP |' work/report.md          # 只看没过的和跳过�
 
 **8.（你）收尾**：
 
-- 要带回参照机复核的五份文件：`inventory-report.md`、`verify.md`（这两份擦盘前在移动硬盘的 `thinkbook-bundle/work-from-wsl/` 和备份盘上）、`inventory-linux-report.md`、`report.md`、`live-hw-report.txt`（在移动硬盘的 `thinkbook-bundle/work/`）。列给用户。
+- 要带回参照机复核的五份文件：`inventory-report.md`、`backup-verify.md`（这两份擦盘前在移动硬盘的 `thinkbook-bundle/work-from-wsl/`；后者在备份盘上叫 `logs\verify.md`）、`inventory-linux-report.md`、`report.md`、`live-hw-report.txt`（在移动硬盘的 `thinkbook-bundle/work/`）。复制完让用户安全弹出，带回参照机的会话复核。
 - 实际版本、硬件小毛病、没完成的事，写进 `work/hardware-quirks.md` 和学习仓库的 `setup/env-baseline.md`（没有就建：`payload/versions.env` 里钉的版本、`work/system-versions.txt` 里的实际版本、`hardware-quirks.md` 的要点）。**提交和推送由用户做**，或者用户点名让你做。
 - 提醒用户：移动硬盘上的备份和 Windows 系统镜像、恢复 U 盘，至少保留到在新系统上连续用满一个月；安装 U 盘留到稳定使用一两周之后。
 

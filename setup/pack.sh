@@ -35,11 +35,12 @@ put() { # put <源> <目标>：复制并保留时间戳
   need "$1"; mkdir -p "$(dirname "$2")"; cp -p "$1" "$2"
 }
 
-# 官方发布件的校验和（node、uv、go 沿用旧交接包 2026-12-11 逐个下载核对过的登记；Clash 的 deb 是 2026-12-21 下载核对的）
+# 官方发布件的校验和（node、uv、go 沿用旧交接包 2026-12-11 逐个下载核对过的登记；Clash 的 deb：2.5.10 是 2026-12-21 下载核对的，
+# 2.6.0 是 2026-12-28 按 GitHub Release API 给的 digest 登记的，放进移动硬盘时 fetch-clash-deb.sh 再下载核一遍）
 node_sha() { case "$1" in 26.13.1) echo 5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864 ;; *) return 1 ;; esac; }
 uv_sha()   { case "$1" in 0.13.9)  echo a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5 ;; *) return 1 ;; esac; }
 go_sha()   { case "$1" in 1.27.4)  echo 7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840 ;; *) return 1 ;; esac; }
-clash_deb_sha() { case "$1" in 2.5.10) echo add8564811ba4d2305da443288d23a26c5ed19674b676a0bb58b99ec4f7d13cf ;; *) return 1 ;; esac; }
+clash_deb_sha() { case "$1" in 2.5.10) echo add8564811ba4d2305da443288d23a26c5ed19674b676a0bb58b99ec4f7d13cf ;; 2.6.0) echo 0b2f77abbb1fd0c4bbf9069b5caa537e43fc78511175da7fbfc6de6de3d46e6d ;; *) return 1 ;; esac; }
 lookup() { local sum; sum="$("$1" "$2")" || die "参照机 $3 的版本是 $2，pack.sh 的校验和表里没有登记。先到官方发布页核对，补进表再打包"; echo "$sum"; }
 
 # ---------------------------------------------------------------------------
@@ -90,9 +91,10 @@ put "$HOME/.config/fontconfig/fonts.conf" "$PAYLOAD/fontconfig-fonts.conf"
 } > "$PAYLOAD/gsettings.txt"
 echo "GNOME 设置：$(grep -vc '^#' "$PAYLOAD/gsettings.txt") 个键"
 
-# opencode 的配置：只带仓库里跟踪的那几样和模板，不带 opencode.json、secrets/、service.json
+# opencode 的配置：只带仓库里跟踪的那几样和模板，不带 opencode.json、secrets/、service.json。
+# .gitignore 也带：bootstrap.sh 在目标机上把 ~/.config/opencode 建成 Git 仓库（snapshot.sh 要它），规则和参照机的相同
 rm -rf "$PAYLOAD/opencode"; mkdir -p "$PAYLOAD/opencode"
-for f in AGENTS.md cli.json opencode.example.json README.md; do put "$HOME/.config/opencode/$f" "$PAYLOAD/opencode/$f"; done
+for f in .gitignore AGENTS.md cli.json opencode.example.json README.md; do put "$HOME/.config/opencode/$f" "$PAYLOAD/opencode/$f"; done
 cp -a "$HOME/.config/opencode/plugins" "$PAYLOAD/opencode/plugins"
 [ -d "$HOME/.config/opencode/scripts" ] && cp -a "$HOME/.config/opencode/scripts" "$PAYLOAD/opencode/scripts"
 find "$PAYLOAD/opencode" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
@@ -207,7 +209,7 @@ printf '%s\n' "$DUMP" > "$PAYLOAD/versions.env.new"
   # 空值要让人在打包时就看见：哪个工具在参照机上没了，目标机上就只验装了没。
   # 用一条 awk 做完，不接管道：grep 没匹配到时退出码是 1，在 set -e -o pipefail 下会让这行赋值失败、打包中止（2026-12-22 栽过一次）
   empties="$(awk '/^[A-Z0-9_]+_VERSION=$/ { sub(/_VERSION=$/, ""); printf "%s ", $0 }' "$PAYLOAD/versions.env.new")"; empties="${empties% }"
-  echo "# 值为空的（参照机上没装的工具；本次：${empties:-无}）：目标机上只验装了没。"
+  echo "# 值为空的（参照机上没装的工具；本次：${empties:-无}）：目标机上只验装了没。Firefox 例外：只记录、不比对（见 scripts/verify-toolchain.sh 的头注释）"
   echo "# 带 _SHA256 的是官方发布件的校验和；带 _BIN_SHA256 的是参照机 ~/.local/bin 里那个可执行文件的校验和（装完逐字节相同）。"
   cat "$PAYLOAD/versions.env.new"
   echo "OPENCODE_CLI_VERSION=$OC_VERSION"
@@ -318,3 +320,9 @@ fi
 (cd "$(dirname "$ZIP")" && sha256sum "$(basename "$ZIP")" > "$(basename "$ZIP").sha256")
 echo "压缩包：$ZIP（$(du -h "$ZIP" | cut -f1)）"
 cat "$ZIP.sha256"
+# 这两件没有自动机制，漏过一次（2026-12-22 到 12-30 之间）：每次打包之后手工做，做法见 reference/sync-and-diffs.md
+cat <<'NOTE'
+打包之后还有两件事：
+  1. zip 和 .sha256 拷到移动硬盘的 thinkbook-bundle/，并解压到 thinkbook-bundle/handoff/（stages/user/bootstrap.md 从那里跑引导脚本）；旧 zip 删掉
+  2. 文档和脚本同步到学习仓库的 setup/，提交、推送
+NOTE

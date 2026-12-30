@@ -45,7 +45,7 @@
 #   真实的 dconf：沙箱用的是 keyfile 后端，落地和回滚的机制验到了，「值真的写进了 dconf」要到目标机上看
 #   opencode 的后台服务、凭据、MCP：沙箱里没有 API Key，不起服务。这三项在 S5 里是预期失败
 #   Clash 的运行时配置（B-2 的产物）、GitHub 的学习仓库（B-5）、图形会话里的输入法：沙箱里没有，S5 里是预期失败或跳过
-#   参照机和目标机硬件不同：显卡、主机名在 S5、S7 里是预期失败
+#   参照机和目标机硬件不同：显卡、主机名在 S5、S7 里是预期失败；参照机的时区（S5、S7）也是，见 SANDBOX_ALLOW_FAIL 和 REFERENCE_ALLOW_FAIL
 
 set -uo pipefail
 
@@ -58,6 +58,9 @@ LOGS="$SB_ROOT/logs"
 SPKG="$HOME_DIR/thinkbook-native-linux"      # bootstrap.sh 在沙箱家目录里放的那份，S2 起都从它跑
 RESULT="$HERE/work/selftest-result.md"
 BK="$HOME_DIR/.setup-backup"
+# 目标机的用户名由 THINKBOOK_TARGET_USER 指定（inventory-linux.sh、verify.sh 读它，不设就是 reborn）。
+# 沙箱和参照机上的用户都是 seven，所以整场演练都覆盖成 seven，system:user 才是一条真正验过的检查
+export THINKBOOK_TARGET_USER=seven
 
 SKIP_INSTALL=0; FROM=""; REFRESH=0; DOCS=0; DOCS_ONLY=0
 while [ $# -gt 0 ]; do
@@ -121,12 +124,13 @@ VOLATILE=(
 USER_DATA_RESIDUE='(\./\.bash_history|\./\.local/(share|state)/zoxide/db\.zo)'
 
 sb() {
+  # env -i 会清掉环境，目标机用户名的覆盖要在这里显式传进去（上面 export 的那个），不然沙箱里的 verify.sh 会按默认的 reborn 判
   env -i HOME="$HOME_DIR" USER="$USER" LOGNAME="$USER" SHELL=/bin/bash TERM="${TERM:-xterm-256color}" \
     LANG=zh_CN.UTF-8 TMPDIR="$SB/tmp" \
     PATH="$HOME_DIR/.local/bin:$HOME_DIR/.local/go/bin:$HOME_DIR/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin" \
     XDG_CONFIG_HOME="$HOME_DIR/.config" XDG_DATA_HOME="$HOME_DIR/.local/share" \
     XDG_STATE_HOME="$HOME_DIR/.local/state" XDG_CACHE_HOME="$HOME_DIR/.cache" XDG_RUNTIME_DIR="$SB/run" \
-    GSETTINGS_BACKEND=keyfile "${PROXY_ENV[@]}" "$@"
+    GSETTINGS_BACKEND=keyfile THINKBOOK_TARGET_USER="$THINKBOOK_TARGET_USER" "${PROXY_ENV[@]}" "$@"
 }
 
 # 以某个家目录为 HOME 的 opencode 后台服务进程
@@ -378,7 +382,9 @@ TOOLCHAIN_MUST_SYSTEM="toolchain:GCC toolchain:GXX toolchain:MAKE toolchain:GDB 
   toolchain:LTRACE toolchain:NINJA toolchain:PKG_CONFIG toolchain:APACHE_BENCH"
 TOOLCHAIN_MUST_USER="toolchain:UV toolchain:GO toolchain:GOPLS"
 TOOLCHAIN_MUST_SMOKE="smoke:make smoke:asan-run smoke:asan-catch smoke:tsan smoke:valgrind smoke:gdb smoke:strace smoke:cmake-ninja smoke:ab"
-COMMON_MUST="package:manifest system:os system:kernel system:luks system:session system:user system:lang system:timezone \
+# system:timezone 不在必须通过里：参照机 12-28 起有意用 Asia/Kuala_Lumpur，沙箱跑在参照机上读到的也是它，两个场景都列为允许失败。
+# 目标机上 B-6 跑的 verify.sh 不受这里影响，照样验 Asia/Shanghai
+COMMON_MUST="package:manifest system:os system:kernel system:luks system:session system:user system:lang \
   apt:mirrors apt:audit shell:login-shell shell:starship shell:fzf shell:zoxide shell:bashrc-syntax shell:man \
   terminal:paste-keybind terminal:font-fallback terminal:split-focus gnome:settings fonts:noto-cjk \
   opencode:version opencode:config:AGENTS.md opencode:config:cli.json opencode:config:json opencode:skills opencode:plugins \
@@ -386,15 +392,18 @@ COMMON_MUST="package:manifest system:os system:kernel system:luks system:session
 FULL_MUST="pty:bash-keys nvim:lazy-commit nvim:parsers nvim:checks nvim:pty-completion"
 # 沙箱里允许失败的：每一项都有沙箱自己的原因，和目标机上的原因不一定相同
 #   proxy:rules   沙箱里没有 Clash 的运行时配置（config.yaml 是 B-2 的产物），verify-chain.py 读不到控制接口
-SANDBOX_ALLOW_FAIL="system:gpu system:hostname opencode:service opencode:auth opencode:mcp terminal:ghostty proxy:rules"
+#   system:timezone   沙箱跑在参照机上，timedatectl 读到的是参照机的时区（12-28 起 Asia/Kuala_Lumpur，见 REFERENCE_ALLOW_FAIL）
+SANDBOX_ALLOW_FAIL="system:gpu system:hostname system:timezone opencode:service opencode:auth opencode:mcp terminal:ghostty proxy:rules"
 SANDBOX_ALLOW_SKIP="apt:update-warnings github:ssh github:repo ime:check ime:test"
 # 参照机上允许失败的：都是参照机自己的出入（见 HANDOFF.md 和向用户的汇报）。
 # shell:bashrc:thinkbook:bashrc-extras 不在这里：2026-12-22 参照机的 ~/.bashrc 里那两段打上了标记，这一项在参照机上必须通过（见 S7 的 judge）
 # toolchain:LTRACE 等四项和 smoke:ab、smoke:cmake-ninja 也不在这里：同日参照机上装齐了，归 TOOLCHAIN_MUST_*
-# github:repo 也不在这里：同日私有仓库建好、学习仓库推上去了，这一项在参照机上必须通过（见 S7 的 judge）。
+# github:repo 也不在这里：同日学习仓库建好、推上去了，这一项在参照机上必须通过（见 S7 的 judge）。
 # github:ssh 留着：参照机按用户的选择只给这一个仓库配了 core.sshCommand（走 443、Deploy key），没配 Host github.com，
 #   而 verify.sh 判的是字面的 ssh -T git@github.com → 参照机上这一项按设计就是失败；目标机上由 B-5 配好，必须通过
-REFERENCE_ALLOW_FAIL="system:gpu system:hostname github:ssh terminal:ghostty"
+# system:timezone（2026-12-28 起）：参照机的时区用户有意改成了 Asia/Kuala_Lumpur，目标机仍按约定是 Asia/Shanghai
+#   （安装器里设的，见 stages/user/installer.md 和 reference/sync-and-diffs.md）。时区不进包，只是两台机器的一处已知差异
+REFERENCE_ALLOW_FAIL="system:gpu system:hostname system:timezone github:ssh terminal:ghostty"
 REFERENCE_ALLOW_SKIP="apt:update-warnings"
 if [ "$SKIP_INSTALL" = 1 ]; then
   FULL_MUST=""
@@ -406,6 +415,24 @@ else
   REFERENCE_MUST_EXTRA="nvim:lazy-commit nvim:parsers"
   COMMON_MUST="$COMMON_MUST $TOOLCHAIN_MUST_SYSTEM $TOOLCHAIN_MUST_USER $TOOLCHAIN_MUST_SMOKE"
 fi
+
+# 沙箱里的 git：GIT_OPTIONAL_LOCKS=0 不让 git status 顺手改写 .git/index（下面要比「重跑前后家目录逐字节不变」）
+sbgit() { sb env GIT_OPTIONAL_LOCKS=0 git "$@"; }
+# ~/.config/opencode 的 Git 仓库对不对（2026-12-30 起 bootstrap.sh 建；snapshot.sh 只往这个仓库提交 AGENTS.md）。
+# 第一处不对的就打印原因并以 1 退出；全对则无输出、退出 0
+oc_git_check() {
+  local oc="$1" want p
+  cmp -s "$HERE/payload/opencode/.gitignore" "$oc/.gitignore" || { echo ".gitignore 和交接包不一致"; return 1; }
+  [ "$(sbgit -C "$oc" rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || { echo "不是 Git 仓库"; return 1; }
+  [ "$(sbgit -C "$oc" rev-list --count HEAD 2>/dev/null)" = 1 ] || { echo "提交数是 $(sbgit -C "$oc" rev-list --count HEAD 2>/dev/null)，应为 1"; return 1; }
+  [ -z "$(sbgit -C "$oc" status --porcelain --untracked-files=no 2>/dev/null)" ] || { echo "已跟踪的文件有改动：$(sbgit -C "$oc" status --porcelain --untracked-files=no 2>/dev/null | head -n 3 | tr '\n' ';')"; return 1; }
+  # 该跟踪的：.gitignore、AGENTS.md、README.md、cli.json，加包里 plugins/、scripts/ 下的文件（bootstrap.sh 放进家的就这几样）
+  want="$(cd "$HERE/payload/opencode" && { printf '%s\n' .gitignore AGENTS.md README.md cli.json; find plugins scripts -type f; } | LC_ALL=C sort)"
+  [ "$(sbgit -C "$oc" ls-files 2>/dev/null | LC_ALL=C sort)" = "$want" ] || { echo "跟踪的文件不对：$(sbgit -C "$oc" ls-files 2>/dev/null | tr '\n' ' ')"; return 1; }
+  for p in secrets/probe service.json opencode.json; do
+    sbgit -C "$oc" check-ignore -q "$p" 2>/dev/null || { echo "$p 没有被 .gitignore 排除"; return 1; }
+  done
+}
 
 # 沙箱里的 opencode：精简过的离线子树解压之后要能独立运行；配置里不能带任何凭据
 check_opencode_landed() {
@@ -449,6 +476,11 @@ PY
   diff -rq "$HERE/payload/opencode/plugins" "$oc/plugins" >/dev/null 2>&1 || { differ=1; bad "~/.config/opencode/plugins 和交接包不一致"; }
   if [ -d "$HERE/payload/opencode/scripts" ]; then diff -rq "$HERE/payload/opencode/scripts" "$oc/scripts" >/dev/null 2>&1 || { differ=1; bad "~/.config/opencode/scripts 和交接包不一致"; }; fi
   [ "$differ" = 0 ] && ok "~/.config/opencode 的 AGENTS.md、cli.json、README.md、plugins/、scripts/ 与交接包逐字节一致"
+  if why="$(oc_git_check "$oc")"; then
+    ok "~/.config/opencode 是 Git 仓库：一次初始提交、已跟踪的文件没有改动、只跟踪 .gitignore、AGENTS.md、README.md、cli.json、plugins/、scripts/；secrets/、service.json、opencode.json 被 .gitignore 排除"
+  else
+    bad "~/.config/opencode 的 Git 仓库不对（snapshot.sh 要它）：$why"
+  fi
   n="$(ls -1 "$HERE/payload/skills" | wc -l)"
   if [ "$(ls -1 "$HOME_DIR/.agents/skills" 2>/dev/null | wc -l)" = "$n" ] && [ "$n" = "$SKILLS_COUNT" ] && diff -rq "$HERE/payload/skills" "$HOME_DIR/.agents/skills" >/dev/null 2>&1; then
     ok "~/.agents/skills：$n 个技能目录，与交接包逐字节一致，数量等于 versions.env 的 SKILLS_COUNT"

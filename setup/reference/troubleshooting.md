@@ -16,12 +16,12 @@
 | 没过的项 | 常见原因与处理 |
 | --- | --- |
 | `package:manifest` | 交接包坏了或被动过。回到参照机重新拷贝，先核对 zip 自己的 `.sha256`（`sha256sum -c thinkbook-native-linux-<日期>.zip.sha256`）。明细 `work/verify/manifest.log` |
-| `system:hostname`、`system:user`、`system:lang`、`system:timezone` | 安装器里设的和约定不符（主机名 `thinkbook`、用户 `seven`、简体中文、上海）。交回用户决定，不要自己改 |
+| `system:hostname`、`system:user`、`system:lang`、`system:timezone` | 安装器里设的和约定不符（主机名 `thinkbook`、用户 `reborn`、简体中文、上海）。交回用户决定，不要自己改 |
 | `system:kernel` | 内核低于参照机（`payload/versions.env` 的 `KERNEL_VERSION`）。请用户跑 `sudo apt full-upgrade` 后重启 |
 | `system:gpu`、`system:session` | 显卡不是 `amdgpu`，或会话不是 Wayland：记进 `work/hardware-quirks.md`，交回用户。不阻塞学习 |
 | `system:luks` | 没启用全盘加密：和已确认的决定不符，交回用户 |
 | `system:wifi` | Wi-Fi 没连上：请用户连。能连但断流：先关掉 Wi-Fi 的省电（`nmcli connection modify <连接名> wifi.powersave 2`），再测 30 分钟；还断就记进 `work/hardware-quirks.md`，带回参照机的会话分析 |
-| `toolchain:*` | 看说明是哪一种。「没装或不可用」：系统包没装全，请用户在另一个终端重跑 `sudo bash scripts/install-system.sh`。「本机 X，参照机 Y」：版本和参照机不同，两边都跑过 `apt-get full-upgrade` 之后再比；仍不同就记进学习仓库的 `setup/env-baseline.md`（B-6 收尾时写的），不算停下 |
+| `toolchain:*` | 看说明是哪一种。「没装或不可用」：系统包没装全，请用户在另一个终端重跑 `sudo bash scripts/install-system.sh`。「本机 X，参照机 Y」：版本和参照机不同，两边都跑过 `apt-get full-upgrade` 之后再比；仍不同就记进学习仓库的 `setup/env-baseline.md`（B-6 收尾时写的），不算停下。WowType 自带更新包，会比 apt 源领先（2026-12-29 目标机 0.7.18 对参照机 0.7.14），apt 升级追不上，直接记进 `env-baseline.md`。Firefox 不比对版本，不会报这一种 |
 | `smoke:*` | 单独跑 `bash scripts/verify-toolchain.sh`，看每一项的说明。冒烟测试不过时，源文件和输出留在它指出的临时目录（`/tmp/verify-toolchain.*`）里，带给用户看。编译器本身的问题交回用户 |
 | `apt:mirrors` | 源里有清华镜像之外的东西。微软的源是 VS Code 的，属预期；别的交回用户 |
 | `apt:update-warnings` | `work/install-system.log` 里有 apt 的告警。把开头两行原样告诉用户 |

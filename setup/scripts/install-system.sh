@@ -15,7 +15,7 @@
 # 需要联网；full-upgrade 可能要 20～40 分钟。终端显示的输出同时记进 work/install-system.log。
 #
 # 回滚（不在 rollback.sh 的范围内，那个只管用户层配置）：
-#   snap unhold ghostty && snap remove ghostty
+#   snap refresh --unhold ghostty && snap remove ghostty
 #   rm /etc/apt/sources.list.d/vscode.sources /usr/share/keyrings/microsoft.gpg && apt-get update
 #   apt-get remove 这台机器上装的包（apt 日志 /var/log/apt/history.log 里有清单）
 
@@ -75,11 +75,12 @@ apt-get -y full-upgrade
 # ---------------------------------------------------------------------------
 log "2/6  学习工具链"
 
+# starship、zoxide 是 apt 版的 shell 工具（reference/toolchain.md 基线表）；2026-12-28 在目标机上发现漏了
 TOOLCHAIN=(
   build-essential gdb valgrind strace ltrace binutils cmake ninja-build pkg-config
   autoconf automake libtool git gh openssh-client rsync curl ca-certificates
   python3 python3-venv man-db manpages-dev manpages-zh apache2-utils
-  tmux ripgrep fd-find bat clangd clang-format fonts-noto-cjk fonts-noto-cjk-extra
+  tmux ripgrep fd-find bat starship zoxide clangd clang-format fonts-noto-cjk fonts-noto-cjk-extra
 )
 apt-get -y install "${TOOLCHAIN[@]}"
 
@@ -108,8 +109,9 @@ if ! snap list ghostty >/dev/null 2>&1; then
   [ "$installed" = 1 ] || die "snap install ghostty 12 次都没成功。交回用户处理"
 fi
 # 和参照机一样 hold：两台机器的 Ghostty 版本要一致（附录 B 是 1.4.0），不让它自动升级。
-# 想放开：sudo snap unhold ghostty
-snap hold ghostty
+# 想放开：sudo snap refresh --unhold ghostty
+# Ubuntu 26.04 的 snapd（2.78）没有 hold 子命令，只有 refresh --hold（2026-12-28 在目标机上撞到）：有 hold 就用，没有就用 refresh --hold=forever
+snap hold ghostty 2>/dev/null || snap refresh --hold=forever ghostty
 echo "ghostty: $(snap list ghostty | tail -n 1)"
 
 # ---------------------------------------------------------------------------
@@ -186,7 +188,9 @@ dpkg_ver() { # dpkg_ver <标签> <包名>
   ver fdfind fdfind --version
   ver batcat batcat --version
   ver ghostty ghostty +version
-  ver code code --version
+  # code 的包装脚本不让 root 直接运行（不带 --user-data-dir 就报错退出），本脚本用 sudo 跑，--version 拿不到版本；
+  # 改为查 deb 包的版本号（2026-12-28 在目标机上撞到：表里记成「未装」，实际装着）
+  dpkg_ver code code
   dpkg_ver ab apache2-utils
   dpkg_ver manpages-dev manpages-dev
   dpkg_ver manpages-zh manpages-zh

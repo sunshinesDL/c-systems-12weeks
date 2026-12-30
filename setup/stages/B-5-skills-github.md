@@ -10,7 +10,7 @@
 - `work/progress.md` 里 B-4 是「完成」
 - （只读命令）`bash ~/Dev/env/ubuntu-dev-setup/github-cli-config/github-cli-issue-submit-skill/materials/verify-gh-issue.sh` 全部通过（用户已把 GitHub PAT 放进 `~/.config/opencode/secrets/github_pat`）
 - （只读命令）`getnote doctor -o json` 里 `ready=true`（用户已授权）
-- （用户确认）学习仓库已经有了：私有仓库 `sunshinesDL/c-systems-12weeks`，参照机那边 2026-12-22 已经把 `~/Dev/c-systems-12weeks` 推上去了；这台机器的公钥在第 7 步加进它的 Deploy keys。Git 的提交身份（姓名、邮箱）是……（用户告知）
+- （用户确认）学习仓库已经有了：`sunshinesDL/c-systems-12weeks`（public，2026-12-29 用户确认保持公开；所以仓库里不放密钥、订阅链接和个人配置），参照机那边 2026-12-22 已经把 `~/Dev/c-systems-12weeks` 推上去了；这台机器的公钥在第 7 步加进它的 Deploy keys。Git 的提交身份（姓名、邮箱）是……（用户告知）
 
 ## 本阶段做什么
 
@@ -24,7 +24,7 @@ MiniMax 这一项是**停用**的（引导段生成配置时标的，和参照�
 
 **2.（你）插件自检**：`node --test ~/.config/opencode/plugins/prompt-undo/grouping.test.ts`。
 
-**3.（你）GitHub PAT**（进入条件里已经跑过，结果记下）和 **getnote**：`bash ~/Dev/env/ubuntu-dev-setup/getnote-config/getnote-cli-install-skill-setup/materials/verify-getnote-setup.sh`。验证 getnote 只用只读命令，**不要用「保存测试笔记」**。
+**3.（你）GitHub PAT**（进入条件里已经跑过，结果记下）和 **getnote**：`bash ~/Dev/env/ubuntu-dev-setup/getnote-config/getnote-cli-install-skill-setup/materials/verify-getnote-setup.sh`。验证 getnote 只用只读命令，**不要用「保存测试笔记」**。PAT 的 scope 是 `public_repo` 或 `repo` 都算过（`verify-gh-issue.sh` 两种都认，2026-12-30 起；按最小权限建议只勾 `public_repo`）。
 
 **4.（你，可选）bdpan**：用户想在这台机器上用百度网盘 CLI 的话，让用户按 `baidu-netdisk-config` 的 SOP 登录，再跑 `verify-bdpan-setup.sh`。不碰 `~/.config/bdpan/`。
 
@@ -45,7 +45,7 @@ env TERM=xterm-256color LC_ALL=C.UTF-8 HISTFILE=/dev/null bash man-zh-pages-lang
 
 ```bash
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_github_thinkbook -C "seven@thinkbook" -N ""
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_github_thinkbook -C "reborn@thinkbook" -N ""
 ```
 
 口令留空，是为了关卡四重启之后 `git pull` 不用人工输入；想加口令由用户之后自己加（`ssh-keygen -p -f ~/.ssh/id_ed25519_github_thinkbook`）。私钥、公钥都不读。

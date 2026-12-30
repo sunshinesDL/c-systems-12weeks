@@ -36,7 +36,7 @@
 `rollback.sh` **不管**系统层。`install-system.sh` 的头注释列了撤回办法，都要 root，由用户在终端里做：
 
 ```bash
-snap unhold ghostty && snap remove ghostty
+snap refresh --unhold ghostty && snap remove ghostty
 sudo rm /etc/apt/sources.list.d/vscode.sources /usr/share/keyrings/microsoft.gpg && sudo apt-get update
 # 装过的包：/var/log/apt/history.log 里有这次装的清单
 ```

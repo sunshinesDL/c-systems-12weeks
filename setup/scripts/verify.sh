@@ -63,7 +63,7 @@ gpu="$(for d in /sys/class/drm/card*/device/driver; do [ -e "$d" ] && basename "
 echo "$gpu" | grep -qw amdgpu && pass system gpu "amdgpu（$gpu）" || { fail system gpu "驱动是「${gpu:-未识别}」，不是 amdgpu；记进 hardware-quirks.md"; }
 nmcli -t -f TYPE,STATE dev 2>/dev/null | grep -q '^wifi:connected' && pass system wifi "Wi-Fi 已连接" || fail system wifi "Wi-Fi 没连上（用 USB 共享网络时属预期，记进 hardware-quirks.md）"
 check system hostname "thinkbook" "$(hostname)"
-check system user "seven" "$(id -un)"
+check system user "${THINKBOOK_TARGET_USER:-reborn}" "$(id -un)"   # 目标机的用户名；selftest.sh 在沙箱和参照机上用环境变量覆盖成 seven
 case "${LANG:-}" in zh_CN.UTF-8) pass system lang "LANG=$LANG" ;; *) fail system lang "LANG 是「${LANG:-空}」，应为 zh_CN.UTF-8（opencode 的后台进程不继承 shell 环境时属预期，在桌面终端里核对 localectl）" ;; esac
 [ "$(timedatectl show -p Timezone --value 2>/dev/null)" = "Asia/Shanghai" ] && pass system timezone "Asia/Shanghai" || fail system timezone "$(timedatectl show -p Timezone --value 2>/dev/null)"
 
@@ -301,7 +301,7 @@ fi
   echo
   echo "| # | 检查 | 确认 |"; echo "| --- | --- | --- |"
   i=1; while IFS= read -r item; do printf '| %s | %s |  |\n' "$i" "$item"; i=$((i + 1)); done <<'EOF'
-重启一次：输磁盘口令，登录，输入法、Clash、opencode 都自己起来
+重启一次：输磁盘口令，登录，输入法和 Clash Verge 自己起来；opencode 在终端里启动后能正常对话（它不开机自启，参照机也一样）
 中文输入：Ghostty、Firefox、Neovim 里打中文，候选框位置正确
 Ghostty：opencode 里 Shift+Enter 换行；Ctrl+Shift+V 粘贴；含中文的行没有整行变黑
 Neovim：打开一个 .c 文件，有补全、诊断，保存时格式化

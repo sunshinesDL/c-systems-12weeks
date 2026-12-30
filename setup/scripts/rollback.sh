@@ -209,7 +209,7 @@ echo; echo "== 落地之后才出现的东西 =="; clean_new_entries
 echo; echo "== 不在回滚范围内、要你亲手决定的 =="
 echo "系统层（要 root，留着一般也有用）："
 echo "    sudo apt remove <这次装的包，清单见 /var/log/apt/history.log>"
-echo "    sudo snap unhold ghostty && sudo snap remove ghostty"
+echo "    sudo snap refresh --unhold ghostty && sudo snap remove ghostty"
 echo "    sudo rm /etc/apt/sources.list.d/vscode.sources /usr/share/keyrings/microsoft.gpg && sudo apt update"
 echo "引导段放的 opencode 配置、技能、ubuntu-dev-setup、Clash Verge：没有动。"
 

@@ -12,6 +12,7 @@ bash scripts/verify-toolchain.sh              # 版本 + 冒烟测试（多文�
 - **以 `payload/versions.env` 为准。** 它是打包当天在参照机上用同一个脚本的 `--dump` 生成的，两边的提取方式是同一段代码。下面的表里写的版本是打包当天的值，只是给人看的。
 - **比的是上游版本**，不含 `-` 之后的发行版修订号：apt 的安全更新会让修订号不同，那不算不一致。python3 和 clangd 只比主.次。
 - **`LTRACE`、`NINJA`、`PKG_CONFIG`、`APACHE_BENCH` 四项也登记了版本**（参照机 2026-12-22 装齐之后打的包），和别的工具一样比对。只有版本表里值为空的工具才只验装了没，现在没有空值。
+- **`FIREFOX` 只记录、不比对**（2026-12-30 起）：它是 snap，会自己升级，两台机器装不装、升到哪也各自定（之后两台都换成了 Brave 和 Edge）。结果里照实写本机的版本或「未装」，算通过。
 - 冒烟测试不过时，源文件和输出留在它指出的临时目录里，可以带回去看。
 
 ## 基线
@@ -43,9 +44,9 @@ bash scripts/verify-toolchain.sh              # 版本 + 冒烟测试（多文�
 | opencode | 以打包当天为准（见 `payload/versions.env` 的 `OPENCODE_VERSION`） | npm 全局 `@opencode/cli`（引导段从离线包解压） | AI 辅助 | `opencode --version` |
 | uv、Go、gopls 及语言服务器 | 0.13.9、1.27.4、0.24.0 等 | `scripts/install-user.sh`（由 `nvim-config/install-user.sh` 合并而来），版本都钉在 `payload/versions.env` | Neovim 的语言功能 | `verify-toolchain.sh --versions`、`verify.sh` 的 `nvim:checks` |
 | fcitx5、WeTypeX、WowType | 5.1.19、3.0.2.689、0.7.14 | apt 加 `ime-voice/install.sh` | 中文输入 | `./install.sh check` |
-| Clash Verge Rev | 2.5.10 | GitHub Release 的 deb（`fetch-clash-deb.sh` 下载，引导段安装） | 代理 | `/rules` |
+| Clash Verge Rev | 2.6.0 | GitHub Release 的 deb（`fetch-clash-deb.sh` 下载，引导段安装）。2026-12-28 从 2.5.10 改：参照机 12-22 被应用自动升级了 | 代理 | `/rules` |
 | Noto CJK 字体 | 略 | apt | 中文显示 | `fc-list :lang=zh family` |
-| Firefox | 系统自带 | snap | 浏览器 | 人工 |
+| Firefox | 可选，只记录不比对（两台机器后来都换成 Brave 和 Edge） | snap（系统自带） | 浏览器 | 人工 |
 
 ## 可选加装
 

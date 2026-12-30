@@ -8,13 +8,13 @@
 **1.** 接着电源。插上移动硬盘，在「文件」里点一下让它挂载，找到挂载点（打开终端，按 `Ctrl+Alt+T`）：
 
 ```bash
-lsblk -o NAME,SIZE,LABEL,FSTYPE,MOUNTPOINTS | grep -v loop      # 移动硬盘的挂载点，形如 /media/seven/<卷标>
+lsblk -o NAME,SIZE,LABEL,FSTYPE,MOUNTPOINTS | grep -v loop      # 移动硬盘的挂载点，形如 /media/reborn/<卷标>
 ```
 
 **2.** 运行引导脚本。会要一次密码（`sudo`）：
 
 ```bash
-bash /media/seven/<卷标>/thinkbook-bundle/handoff/thinkbook-native-linux/scripts/bootstrap.sh
+bash /media/reborn/<卷标>/thinkbook-bundle/handoff/thinkbook-native-linux/scripts/bootstrap.sh
 ```
 
 新装的系统常在后台跑更新，脚本会先等它结束（最多 10 分钟），别急。
@@ -48,7 +48,7 @@ cd ~/thinkbook-native-linux && opencode
 | 4 | 装 `curl`、`ca-certificates`、`gnupg`、`git` | 要密码（和上一步共用一次） |
 | 5 | Node 解压到 `~/.local/lib/nodejs/`，核对校验和，在 `~/.local/bin` 里建链接 | 和参照机同一个路径 |
 | 6 | 解压 opencode 的离线包，建 `~/.local/bin/opencode`，核对版本 | 不行就自动改成从 npmmirror 在线装 |
-| 7 | opencode 的配置和技能落地，放入 `~/Dev/env/ubuntu-dev-setup`；没有 `~/.npmrc` 时写入 npmmirror 的源（和参照机一致，已有的不动） | 不含任何凭据。配置里的 MiniMax 标成停用（和参照机一致，它的 Key 可以不放） |
+| 7 | opencode 的配置和技能落地，放入 `~/Dev/env/ubuntu-dev-setup`；没有 `~/.npmrc` 时写入 npmmirror 的源（和参照机一致，已有的不动）；把 `~/.config/opencode` 建成 Git 仓库（给全局 `AGENTS.md` 留版本用的 `snapshot.sh` 要它，和参照机一样） | 不含任何凭据。配置里的 MiniMax 标成停用（和参照机一致，它的 Key 可以不放）。Git 仓库只收配置文件和模板，`secrets/`、主配置不进 |
 | 8 | 安装 Clash Verge（**只装不启动**），放好它的 geo 数据文件 | 要密码。deb 在 `thinkbook-bundle/offline/` 里 |
 | 9 | 打印「引导完成」和下一步 | 同时写 `~/thinkbook-native-linux/work/bootstrap.done` |
 

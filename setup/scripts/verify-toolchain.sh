@@ -9,6 +9,8 @@
 # apt 的安全更新会让修订号不同，那不算不一致。python3 和 clangd 只比主.次。
 # 版本表里值为空的工具（参照机上没装的）只验装了没。2026-12-22 起 ltrace、ninja、pkg-config、ab 在参照机上装齐并登记了版本
 # （附录 E 第 8 条），版本表里没有空值，这几个也比对。
+# Firefox 例外（2026-12-30 起）：只记录、不比对，装没装都算过。它是 snap，会自己升级，两台机器各升各的，精确比对没有意义
+# （目标机 2026-12-29 验收时就因为 154 对 160 报了 FAIL）；之后两台机器都换成了 Brave 和 Edge，参照机上已经没有 Firefox。
 #
 # 冒烟测试的临时程序只建在 mktemp -d 里，退出时删掉。不碰任何现有文件。
 # 退出码：有 FAIL 就是 1。输出每行「[状态] 项目 说明」，verify.sh 直接读这个格式。
@@ -85,10 +87,12 @@ if [ "$MODE" = --dump ]; then probe; exit 0; fi
 
 # ---------------------------------------------------------------------------
 # 版本检查
-check_one() { # check_one <项目名> <比较方式 exact|minor|full|binary> <显示名>。期望值读 versions.env 里的 <项目名>_VERSION
+check_one() { # check_one <项目名> <比较方式 exact|minor|full|record> <显示名>。期望值读 versions.env 里的 <项目名>_VERSION
   local id="$1" how="$2" label="$3" want have
   eval "want=\"\${${id}_VERSION:-}\""
   eval "have=\"\$PROBE_$id\""
+  # record：只记录本机装的是什么版本，装没装都算过（见文件头的 Firefox 例外）
+  if [ "$how" = record ]; then ok "toolchain:$id" "${have:-未装}（可选，只记录、不比对）"; return; fi
   if [ -z "$have" ]; then bad "toolchain:$id" "没装或不可用（参照机：${want:-未登记}）"; return; fi
   if [ -z "$want" ]; then ok "toolchain:$id" "$have（参照机未登记版本，只验了装了没）"; return; fi
   local w h
@@ -131,7 +135,7 @@ check_one FCITX5 exact fcitx5;      check_one WETYPEX exact wetypex
 check_one WOWTYPE exact wowtype;    check_one CLASH_VERGE exact clash-verge
 check_one APACHE_BENCH exact ab
 check_one MANPAGES_DEV exact manpages-dev; check_one MANPAGES_ZH exact manpages-zh
-check_one FIREFOX exact firefox
+check_one FIREFOX record firefox
 
 # 只验存在的几个
 for c in tmux rg fdfind batcat; do command -v "$c" >/dev/null 2>&1 && ok "toolchain:$c" "" || bad "toolchain:$c" "没装"; done

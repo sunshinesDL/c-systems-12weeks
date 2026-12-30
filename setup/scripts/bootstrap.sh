@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 擦盘后的引导：目标机第一次进桌面之后，由用户运行（从移动硬盘上直接跑）：
-#   bash /media/seven/<卷标>/thinkbook-bundle/handoff/thinkbook-native-linux/scripts/bootstrap.sh
+#   bash /media/reborn/<卷标>/thinkbook-bundle/handoff/thinkbook-native-linux/scripts/bootstrap.sh
 #
 # 做什么（设计文档 5.1）：
 #   0 预检：Ubuntu 26.04、LUKS 已启用、接着电源、能访问清华镜像
@@ -11,7 +11,8 @@
 #   5 Node 解压到 ~/.local/lib/nodejs/，核对 sha256，在 ~/.local/bin 建链接
 #   6 解压 opencode 的离线包，建 ~/.local/bin/opencode，核对版本；不对就退回 npmmirror 在线装
 #   7 opencode 的配置和技能落地（不含任何凭据；MiniMax 的 MCP 标成停用），放入 ubuntu-dev-setup；
-#     ~/.npmrc 不存在时写入 npmmirror 的源；按 payload/exec-bits.txt 补回脚本的可执行位
+#     ~/.npmrc 不存在时写入 npmmirror 的源；把 ~/.config/opencode 建成 Git 仓库（snapshot.sh 要它，2026-12-30 加）；
+#     按 payload/exec-bits.txt 补回脚本的可执行位
 #   8 安装 Clash Verge 的 deb（只装不启动），放 geo 文件           （要密码）
 #   9 打印下一步
 #
@@ -80,12 +81,14 @@ else
 fi
 
 # 电源：有电池就得接着电；没有电池（台式机）不算错
+# 外设的电池不算：罗技鼠标、键盘的 hidpp_battery_* 的 scope 是 Device，不在充电座上时一直是 Discharging，
+# 会让接着电的笔记本被当成在用电池（2026-12-28 在参照机上撞到）。系统电池没有 scope 文件
 on_battery=0
 for p in /sys/class/power_supply/*; do
   [ -r "$p/type" ] || continue
-  if [ "$(cat "$p/type")" = Battery ]; then
-    if [ "$(cat "$p/status" 2>/dev/null || echo Discharging)" = Discharging ]; then on_battery=1; fi
-  fi
+  [ "$(cat "$p/type")" = Battery ] || continue
+  [ "$(cat "$p/scope" 2>/dev/null)" = Device ] && continue
+  if [ "$(cat "$p/status" 2>/dev/null || echo Discharging)" = Discharging ]; then on_battery=1; fi
 done
 [ "$on_battery" = 0 ] || die "正用电池供电。引导和后面的安装要联网下载，请接上电源再来"
 
@@ -292,6 +295,8 @@ put "$OC_SRC/cli.json" "$OC/cli.json"
 put "$OC_SRC/README.md" "$OC/README.md"
 put_tree "$OC_SRC/plugins" "$OC/plugins"
 if [ -d "$OC_SRC/scripts" ]; then put_tree "$OC_SRC/scripts" "$OC/scripts"; fi
+# .gitignore：参照机 ~/.config/opencode 那个 Git 仓库的忽略规则（排除 secrets/、service.json、opencode.json）。下面建仓库要用它
+if [ -f "$OC_SRC/.gitignore" ]; then put "$OC_SRC/.gitignore" "$OC/.gitignore"; fi
 
 # 主配置：从模板复制，去掉 mcp.vmark（目标机不装 VMark，留着它 MCP 连接会报错），MiniMax 标成停用，权限 600
 if [ -e "$OC/opencode.json" ]; then
@@ -379,6 +384,35 @@ if [ -f "$PAYLOAD/exec-bits.txt" ]; then
     fi
   done < "$PAYLOAD/exec-bits.txt"
   note "按 payload/exec-bits.txt 核对可执行位（补回 $n_exec 个；移动硬盘不保留权限位）"
+fi
+
+# ~/.config/opencode 建成 Git 仓库，和参照机一样。全局 AGENTS.md 要求「改完运行 snapshot.sh 留一个版本」，而 snapshot.sh 只往
+# 所在目录的 Git 仓库里提交 AGENTS.md，没有仓库它就报「找不到 Git 仓库根目录」（2026-12-28 目标机上就是这样）。
+# 只在没有 .git 时建，做一次初始提交；重跑、或用户自己已经建过的，不动。只 add 点名的这几样，不用 git add -A：
+# secrets/、service.json、opencode.json 在 .gitignore 里，add 时再按路径点一遍名，双保险。没有 .gitignore 就不建（2026-12-30 加）
+# 放在补执行位之后：提交记下的 scripts/snapshot.sh 要是带着执行位的，不然之后 git 一直报它改了
+if [ -e "$OC/.git" ]; then
+  note "~/.config/opencode 已经是 Git 仓库，不动"
+elif [ ! -f "$OC/.gitignore" ]; then
+  note "交接包里没有 payload/opencode/.gitignore，~/.config/opencode 没有建成 Git 仓库（snapshot.sh 用不了）"
+elif ! command -v git >/dev/null 2>&1; then
+  note "没有 git 命令，~/.config/opencode 没有建成 Git 仓库（装上 git 之后手工建：git init，再按 .gitignore 提交）"
+else
+  git_add=()
+  for f in .gitignore AGENTS.md README.md cli.json opencode.example.json plugins scripts; do
+    [ -e "$OC/$f" ] && git_add+=("$f")
+  done
+  # 这一段用 umask 022：.git 里的文件不带组可写位（和上面 put 的规则一致）。git init 放进来的示例钩子带执行位、又不在
+  # exec-bits.txt 里，删掉。提交身份只对这一次提交生效：用户的 Git 身份要到 B-5 才配置
+  if ( umask 022
+       git -C "$OC" -c init.defaultBranch=main init -q && rm -f "$OC"/.git/hooks/*.sample \
+         && git -C "$OC" add -- "${git_add[@]}" \
+         && git -C "$OC" -c user.name=bootstrap -c user.email=bootstrap@localhost -c commit.gpgsign=false \
+              commit -q -m "opencode 配置：交接包落地（${git_add[*]}）" ); then
+    note "~/.config/opencode 建成 Git 仓库，初始提交只有：${git_add[*]}"
+  else
+    note "~/.config/opencode 的 Git 仓库没建成（git 的报错见上）。不影响引导，snapshot.sh 暂时用不了"
+  fi
 fi
 
 if [ "${#DIFFER[@]}" -gt 0 ]; then

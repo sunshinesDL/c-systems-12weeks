@@ -29,6 +29,7 @@ KVER="$(uname -r)"
 HOST="$(hostname)"
 USER_NAME="$(id -un)"
 UID_NUM="$(id -u)"
+EXPECT_USER="${THINKBOOK_TARGET_USER:-reborn}"   # 目标机的用户名（2026-12-28 定）。selftest.sh 在沙箱和参照机上用环境变量覆盖成 seven
 LUKS=no; lsblk -r -n -o TYPE,FSTYPE 2>/dev/null | grep -q '^part crypto_LUKS' && LUKS=yes
 # opencode 的后台服务不继承 shell 环境，XDG_SESSION_TYPE 多半是空的。看 socket：有 wayland-0 就是 Wayland
 # （Wayland 会话里的 XWayland 也会建 X0，所以 X0 不能当 x11 的证据）
@@ -47,28 +48,29 @@ APT_LOCKED=no; pgrep -x 'apt|apt-get|dpkg' >/dev/null 2>&1 && APT_LOCKED=yes
 NODE_VER=未装;   have node     && NODE_VER="$(node --version 2>/dev/null)"
 OC_VER=未装;     have opencode && OC_VER="$(opencode --version 2>/dev/null)"
 
-# 移动硬盘上的离线包：插着就查，没插不算错（B-1 起用不到它）
+# 离线包分两处（stages/user/bootstrap.md「离线包」一节）：Node、npm、geo 随交接包走，在包里的 payload/offline/；
+# 只有 Clash 的 deb 在移动硬盘的 thinkbook-bundle/offline/。B-1 起都用不到了（引导段已经用过），所以只报不拦，移动硬盘没插不算错。
+# （2026-12-28 改：原来五样都到移动硬盘上找，按 12-21 定的布局会把包里的四样误报成「缺」）
+PKG_OFFLINE="$PKG/payload/offline"
+PKG_MISSING=()
+[ -f "$PKG_OFFLINE/node-v${NODE_VERSION:-?}-linux-x64.tar.xz" ] || PKG_MISSING+=("Node 包")
+[ -f "$PKG_OFFLINE/npm-global.tar.xz" ] || PKG_MISSING+=("npm-global.tar.xz")
+[ -f "$PKG_OFFLINE/geo/geoip.dat" ] || PKG_MISSING+=("geo/geoip.dat")
+[ -f "$PKG_OFFLINE/geo/geosite.dat" ] || PKG_MISSING+=("geo/geosite.dat")
 BUNDLE=""
 for m in /media/"$USER_NAME"/*/thinkbook-bundle /run/media/"$USER_NAME"/*/thinkbook-bundle; do
   [ -d "$m/offline" ] && { BUNDLE="$m"; break; }
 done
-MISSING=()
-if [ -n "$BUNDLE" ]; then
-  o="$BUNDLE/offline"
-  [ -f "$o/node-v${NODE_VERSION:-?}-linux-x64.tar.xz" ] || MISSING+=("Node 包")
-  [ -f "$o/npm-global.tar.xz" ] || MISSING+=("npm-global.tar.xz")
-  ls "$o" | grep -qiE '^clash.*\.deb$' || MISSING+=("clash-verge 的 deb")
-  [ -f "$o/geo/geoip.dat" ] || MISSING+=("geo/geoip.dat")
-  [ -f "$o/geo/geosite.dat" ] || MISSING+=("geo/geosite.dat")
-fi
+CLASH_DEB="没查（移动硬盘没挂载）"
+[ -n "$BUNDLE" ] && { CLASH_DEB="缺"; ls "$BUNDLE/offline" | grep -qiE '^clash.*\.deb$' && CLASH_DEB="在"; }
 
 # ---------------------------------------------------------------------------
 # 核对
-if [ "${VERSION_ID:-}" = 26.04 ] && [ "$USER_NAME" = seven ]; then
+if [ "${VERSION_ID:-}" = 26.04 ] && [ "$USER_NAME" = "$EXPECT_USER" ]; then
   R_SYS="符合"
 else
   R_SYS="**停下**。路径假设全部失效，交回用户决定"
-  stop "不是 Ubuntu 26.04（是 $OS），或用户名不是 seven（是 $USER_NAME）"
+  stop "不是 Ubuntu 26.04（是 $OS），或用户名不是 $EXPECT_USER（是 $USER_NAME）"
 fi
 [ "$LUKS" = yes ] && R_LUKS="符合" || { R_LUKS="注意。和已确认的决定不符，要不要重装由用户定"; note "没启用 LUKS"; }
 if [ "$GPU_DRIVER" = amdgpu ] && [ "$SESSION" = wayland ]; then
@@ -81,13 +83,11 @@ fi
   R_UID="注意。clash 域 SOP 里控制接口的路径带着 users/1000，要相应改"
   note "uid 是 $UID_NUM，不是 1000：控制接口 socket 路径里的 users/1000 要改成 users/$UID_NUM"
 }
-if [ -z "$BUNDLE" ]; then
-  R_OFFLINE="移动硬盘没挂载。B-1 起用不到它，引导段已经用过了"
-elif [ "${#MISSING[@]}" -eq 0 ]; then
-  R_OFFLINE="齐全（$BUNDLE/offline）"
+if [ "${#PKG_MISSING[@]}" -eq 0 ]; then
+  R_OFFLINE="包里齐全；Clash 的 deb $CLASH_DEB。引导段已经用过，不影响 B-1"
 else
-  R_OFFLINE="缺：${MISSING[*]}。回不去 Windows 了，缺的按 6.2 在线获取，先起代理"
-  note "离线包缺：${MISSING[*]}"
+  R_OFFLINE="包里缺：${PKG_MISSING[*]}（交接包不完整，回到参照机重新拷贝）；Clash 的 deb $CLASH_DEB"
+  note "包里的离线包缺：${PKG_MISSING[*]}"
 fi
 [ "$APT_LOCKED" = yes ] && R_LOCK="被占。等它结束，不去抢" || R_LOCK="空闲"
 
@@ -155,11 +155,11 @@ sec() { # sec <标题> <函数名>
   echo
   echo "| 核对 | 结果 | 怎么处理 |"
   echo "| --- | --- | --- |"
-  echo "| 不是 Ubuntu 26.04，或用户名不是 seven | $OS，用户 $USER_NAME | $R_SYS |"
+  echo "| 不是 Ubuntu 26.04，或用户名不是 $EXPECT_USER | $OS，用户 $USER_NAME | $R_SYS |"
   echo "| 没启用 LUKS | $LUKS | $R_LUKS |"
   echo "| 显卡不是 amdgpu，或会话不是 Wayland | $GPU_DRIVER，$SESSION | $R_GPU |"
   echo "| uid 不是 1000 | $UID_NUM | $R_UID |"
-  echo "| 离线包缺文件 | ${BUNDLE:+$BUNDLE} | $R_OFFLINE |"
+  echo "| 离线包缺文件 | 包里的 payload/offline/；移动硬盘 ${BUNDLE:-没挂载} | $R_OFFLINE |"
   echo "| apt 的锁被占 | $APT_LOCKED | $R_LOCK |"
   echo
   echo "## 明细"
@@ -183,11 +183,20 @@ sec() { # sec <标题> <函数名>
   echo
   echo "## 离线包"
   echo
+  echo "包里的（Node、npm、geo，在 payload/offline/）："
+  echo
+  printf '```text\n'; ls -la "$PKG_OFFLINE" 2>&1; ls -la "$PKG_OFFLINE/geo" 2>&1; printf '```\n'
+  echo
+  [ "${#PKG_MISSING[@]}" -eq 0 ] && echo "包里齐全。" || echo "包里缺：${PKG_MISSING[*]}"
+  echo
   if [ -z "$BUNDLE" ]; then
-    echo "移动硬盘没挂载，没查。"
+    echo "移动硬盘没挂载，Clash 的 deb 没查（引导段已经装过，不影响 B-1）。"
   else
-    printf '```text\n'; ls -la "$BUNDLE/offline" 2>&1; ls -la "$BUNDLE/offline/geo" 2>&1; printf '```\n'
-    [ "${#MISSING[@]}" -eq 0 ] && echo "齐全。" || echo "缺：${MISSING[*]}"
+    echo "移动硬盘上的（按布局只有 Clash 的 deb）：$BUNDLE/offline"
+    echo
+    printf '```text\n'; ls -la "$BUNDLE/offline" 2>&1; printf '```\n'
+    echo
+    echo "Clash 的 deb：$CLASH_DEB"
   fi
 } > "$REPORT"
 

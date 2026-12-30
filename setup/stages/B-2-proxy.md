@@ -2,7 +2,7 @@
 
 > 执行者：B。前置阶段：B-1。预计用时：15 分钟。本阶段一段。
 > Clash 域的红线，本阶段全都要守（原文，一句不删）：
-> - **改 `profiles/` 下的脚本、规则或 Merge 文件后，必须点「重新激活订阅」**。2.5.10 不监听这些文件的变化，直接改文件不会生效。
+> - **改 `profiles/` 下的脚本、规则或 Merge 文件后，必须点「重新激活订阅」**。Clash Verge 不监听这些文件的变化，直接改文件不会生效。
 > - **规则只能「前置」**。「后置」排在订阅自带的 `MATCH` 之后，永远匹配不到。
 > - **全局脚本的异常会被吞掉**。`main` 抛异常时原配置照常生效，看起来像成功了；改完必须用 `/rules` 或链路日志确认。
 > - **别手改 `clash-verge.yaml` 和 `runtime/config.yaml`**。都是生成物，会被覆盖。
@@ -36,17 +36,20 @@ cp "$HOME/thinkbook-native-linux/payload/clash/Script.js" "$D/profiles/Script.js
 
 **3.（用户）** 在 Clash Verge 的「订阅」页点**「重新激活订阅」**。直接改文件不会生效，不点等于没做。
 
-**4.（你）验证三条**，输出写进 `work/proxy-check.txt`：
+**4.（用户）** 在 Clash Verge 的「设置」里打开**开机启动**（开关叫「开机启动」或「开机自动启动」；参照机是开着的）。打开后应用会在 `~/.config/autostart/` 里写一个 `Clash Verge.desktop`。不开的话每次登录都要手动打开 Clash，B-6 第 1 项人工确认（登录后 Clash 自己起来）就过不了——2026-12-29 目标机上就是漏在这一步。
+
+**5.（你）验证三条，再看一眼开机启动**，输出写进 `work/proxy-check.txt`：
 
 ```bash
 python3 scripts/clash-rules-check.py          # /rules 的前两条是 DIRECT、最后一条还是 Match；不对比就以退出码 1 结束
 python3 ~/Dev/env/ubuntu-dev-setup/clash-verge-config/apt-tun-direct-rule-tuna-mirror/materials/verify-chain.py   # 链路明细，只打印不判定，给人看
 curl -s -o /dev/null -w '%{http_code}\n' -m 15 https://github.com          # 200
+ls ~/.config/autostart/ | grep -i '^Clash Verge\.desktop$'                # 上一步的开关开了才有输出
 ```
 
 前两个脚本都自己从 `config.yaml` 读 `secret`，不要把它抄进命令或报告。
 
-**5.（你，可选）** 参照机的 `verge.yaml`、`dns_config.yaml`（在 `payload/clash/`）：**用户要求才做**。等用户退出应用之后，备份原文件再覆盖，然后让用户重新打开核对。未演练；出问题就恢复备份，只保证 TUN 和直连规则。
+**6.（你，可选）** 参照机的 `verge.yaml`、`dns_config.yaml`（在 `payload/clash/`）：**用户要求才做**。等用户退出应用之后，备份原文件再覆盖，然后让用户重新打开核对。未演练；出问题就恢复备份，只保证 TUN 和直连规则。
 
 ## 停下条件
 
@@ -58,9 +61,9 @@ curl -s -o /dev/null -w '%{http_code}\n' -m 15 https://github.com          # 200
 
 ## 产出
 
-- `work/proxy-check.txt`：三条验证命令的输出
+- `work/proxy-check.txt`：四条验证命令的输出
 
 ## 完成后
 
-1. 把 `work/progress.md` 里 B-2 改成「完成」，备注写 `/rules` 的条数和 GitHub 的状态码。
+1. 把 `work/progress.md` 里 B-2 改成「完成」，备注写 `/rules` 的条数、GitHub 的状态码、开机启动开了没。
 2. 告诉用户：「B-2 完成。下一步对我说『做 B-3』；中途它如果列出和参照机不一样、没有覆盖的文件，会请你逐个确认。」然后停下。

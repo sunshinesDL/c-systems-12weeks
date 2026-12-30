@@ -17,7 +17,7 @@
 | 加密与文件系统 | **Encrypt with a passphrase** | 不选 hardware-backed |
 | 磁盘口令 | 设一个长口令，写到纸上或密码管理器，放在电脑之外 | **忘了无法恢复** |
 | BitLocker 提示 | 预期会出现 | 本来就是要整盘替换，继续 |
-| 账户 | 姓名；计算机名 `thinkbook`；用户名 `seven`；密码；「Require my password to log in」保持开启 | **用户名必须是 `seven`**，否则交接包里的路径全部失效 |
+| 账户 | 姓名；计算机名 `thinkbook`；用户名 `reborn`；密码；「Require my password to log in」保持开启 | **用户名必须是 `reborn`**，否则交接包的检查项对不上。（2026-12-28：实际装的时候填成了 `sunshines`，装后在恢复模式里改名成 `reborn`，主机名同一次改成 `thinkbook`） |
 | 时区 | Shanghai | |
 | 准备安装 | 核对磁盘、加密方式、用户名，再点 Install | **这一步是擦盘点** |
 | 完成 | Restart Now，拔 U 盘，回车 | |

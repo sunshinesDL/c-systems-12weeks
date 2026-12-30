@@ -20,7 +20,7 @@
 
 | 发现 | 怎么处理 |
 | --- | --- |
-| 不是 Ubuntu 26.04，或用户名不是 `seven` | 停下。路径假设全部失效，交回用户决定 |
+| 不是 Ubuntu 26.04，或用户名不是 `reborn` | 停下。路径假设全部失效，交回用户决定 |
 | 没启用 LUKS | 注意。和已确认的决定不符，要不要重装由用户定 |
 | 显卡不是 `amdgpu`，或会话不是 Wayland | 注意，记进 `work/hardware-quirks.md`（脚本遇到「注意」会自己建这个文件） |
 | `id -u` 不是 1000 | 注意。clash 域 SOP 里控制接口的路径带着 `users/1000`，后面要相应改 |
@@ -53,7 +53,7 @@ bash scripts/verify-toolchain.sh --versions        # 只比版本，每一项都
 
 | 情况 | 怎么办 |
 | --- | --- |
-| 不是 Ubuntu 26.04，或用户名不是 `seven` | 停下，交回用户决定 |
+| 不是 Ubuntu 26.04，或用户名不是 `reborn` | 停下，交回用户决定 |
 | `inventory-linux.sh` 以退出码 2 结束 | 停下，把报告末尾「与文档假设的核对」原样告诉用户 |
 | `install-system.sh` 中途停下 | 把 `work/install-system.log` 的最后 30 行告诉用户。处理之后由用户重跑同一条命令，它会接着做 |
 | `verify-toolchain.sh --versions` 有 FAIL | 报「没装或不可用」：多半是系统包没装全，请用户重跑 `install-system.sh`。报「本机 X，参照机 Y」是版本和参照机不同：先记进 `work/`，B-6 收尾时写进学习仓库的 `setup/env-baseline.md`，不阻塞（见 `reference/troubleshooting.md` 的 `toolchain:*`） |
